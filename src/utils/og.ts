@@ -57,7 +57,7 @@ export async function renderOgPng(params: {
           height: '630px',
           display: 'flex',
           flexDirection: 'column',
-          padding: '42px 64px',
+          padding: '48px 64px',
           backgroundColor: '#060913',
           backgroundImage:
             'radial-gradient(circle at 82% 18%, rgba(56, 189, 248, 0.28), transparent 45%), radial-gradient(circle at 18% 85%, rgba(52, 211, 153, 0.20), transparent 45%)',
@@ -65,7 +65,7 @@ export async function renderOgPng(params: {
           fontFamily: 'Plus Jakarta Sans',
         },
         children: [
-          // 顶部标签栏
+          // 顶部标签栏（固定 64px）
           {
             type: 'div',
             props: {
@@ -74,6 +74,8 @@ export async function renderOgPng(params: {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 width: '100%',
+                height: '64px',
+                flexShrink: 0,
               },
               children: [
                 {
@@ -109,7 +111,7 @@ export async function renderOgPng(params: {
               ],
             },
           },
-          // 中间核心标题区（利用 flexGrow 自动居中填满剩余空间）
+          // 中间核心标题区（固定 380px 居中，绝不挤压底部签名）
           {
             type: 'div',
             props: {
@@ -117,7 +119,8 @@ export async function renderOgPng(params: {
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'center',
-                flexGrow: 1,
+                height: '380px',
+                flexShrink: 0,
                 gap: '16px',
                 maxWidth: '1040px',
               },
@@ -151,7 +154,7 @@ export async function renderOgPng(params: {
               ],
             },
           },
-          // 底部作者与网址签名
+          // 底部作者与网址签名（固定 90px）
           {
             type: 'div',
             props: {
@@ -160,6 +163,8 @@ export async function renderOgPng(params: {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 width: '100%',
+                height: '90px',
+                flexShrink: 0,
                 borderTop: '1px solid rgba(148, 163, 184, 0.22)',
                 paddingTop: '20px',
               },
