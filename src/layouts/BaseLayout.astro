@@ -3,9 +3,8 @@
 import '../styles/global.css';
 import { siteConfig } from '../config/site';
 import { AuroraBg } from '../components/effects/AuroraBg';
-import { TargetCursor } from '../components/effects/TargetCursor';
-import { Navbar } from '../components/Navbar';
-import { ArticleInteraction } from '../components/ArticleInteraction';
+import Navbar from '../components/Navbar.astro';
+import SiteViewsCounter from '../components/SiteViewsCounter.astro';
 
 interface Props {
   title?: string;
@@ -101,10 +100,8 @@ const structuredData =
   </head>
   <body class="flex min-h-screen flex-col">
     <AuroraBg />
-    <TargetCursor client:idle />
 
     <Navbar
-      client:load
       brandName={siteConfig.name}
       items={siteConfig.nav}
       currentPath={Astro.url.pathname}
@@ -114,7 +111,7 @@ const structuredData =
       <slot />
     </main>
 
-    <footer class="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/50 backdrop-blur-md">
+    <footer class="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]">
       <div class="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between">
         <div class="space-y-1">
           <p class="text-sm font-medium text-[var(--text-primary)]">
@@ -126,7 +123,7 @@ const structuredData =
         </div>
 
         <div class="flex flex-wrap items-center gap-4 text-xs text-[var(--text-secondary)]">
-          <ArticleInteraction client:visible slug="site-total" compact />
+          <SiteViewsCounter slug="site-total" />
           <a href="/uses" class="hover:text-sky-400">Uses</a>
           <a href="/rss.xml" class="hover:text-sky-400">RSS</a>
           <a href="/llms.txt" class="hover:text-sky-400">llms.txt</a>
@@ -134,5 +131,50 @@ const structuredData =
         </div>
       </div>
     </footer>
+
+    <!-- 桌面端轻量级准星跟随光标（仅在精细指针设备启用，零 React 开销） -->
+    <div
+      id="target-cursor"
+      aria-hidden="true"
+      class="pointer-events-none fixed top-0 left-0 z-50 -ml-4 -mt-4 hidden h-8 w-8 rounded-full border border-sky-400/40 opacity-0 transition-opacity duration-150 ease-out"
+    ></div>
+
+    <!-- 全局轻量事件委托：为所有 SpotlightCard 更新鼠标光晕坐标，并驱动准星光标 -->
+    <script is:inline>
+      (() => {
+        const finePointer = window.matchMedia('(pointer: fine)').matches;
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!finePointer) return;
+
+        const cursor = !reducedMotion ? document.getElementById('target-cursor') : null;
+        if (cursor) {
+          cursor.classList.remove('hidden');
+        }
+
+        document.addEventListener(
+          'mousemove',
+          (e) => {
+            if (cursor) {
+              cursor.style.opacity = '1';
+              const interactive = Boolean(
+                e.target && e.target.closest && e.target.closest('a, button, input, textarea')
+              );
+              cursor.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) scale(${interactive ? 1.25 : 0.9})`;
+              cursor.style.backgroundColor = interactive ? 'rgba(56, 189, 248, 0.1)' : 'transparent';
+            }
+            const card = e.target && e.target.closest ? e.target.closest('[data-spotlight-card]') : null;
+            if (!card) return;
+            const rect = card.getBoundingClientRect();
+            card.style.setProperty('--spot-x', `${e.clientX - rect.left}px`);
+            card.style.setProperty('--spot-y', `${e.clientY - rect.top}px`);
+          },
+          { passive: true }
+        );
+
+        document.addEventListener('mouseleave', () => {
+          if (cursor) cursor.style.opacity = '0';
+        });
+      })();
+    </script>
   </body>
 </html>

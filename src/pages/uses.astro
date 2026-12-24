@@ -2,7 +2,7 @@
 // Uses 页面：公开当前使用的云基建与开发工具栈
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { siteConfig } from '../config/site';
-import { SpotlightCard } from '../components/effects/SpotlightCard';
+import SpotlightCard from '../components/effects/SpotlightCard.astro';
 ---
 
 <BaseLayout
@@ -20,7 +20,7 @@ import { SpotlightCard } from '../components/effects/SpotlightCard';
 
     <div class="mt-8 space-y-6">
       {siteConfig.uses.map((group) => (
-        <SpotlightCard client:visible className="p-6">
+        <SpotlightCard class="p-6">
           <h2 class="text-lg font-bold text-[var(--text-primary)]">{group.category}</h2>
           <ul class="mt-4 space-y-3 border-t border-[var(--border-subtle)] pt-4">
             {group.items.map((item) => (

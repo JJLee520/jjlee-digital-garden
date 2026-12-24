@@ -2,7 +2,7 @@
 // 项目作品集页面
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { siteConfig } from '../config/site';
-import { SpotlightCard } from '../components/effects/SpotlightCard';
+import SpotlightCard from '../components/effects/SpotlightCard.astro';
 ---
 
 <BaseLayout
@@ -20,7 +20,7 @@ import { SpotlightCard } from '../components/effects/SpotlightCard';
 
     <div class="mt-8 grid gap-5 md:grid-cols-2">
       {siteConfig.projects.map((project) => (
-        <SpotlightCard client:visible className="flex flex-col justify-between p-6">
+        <SpotlightCard class="flex flex-col justify-between p-6">
           <div>
             <div class="flex items-center justify-between">
               <span class="rounded-md bg-emerald-500/10 px-2.5 py-0.5 font-mono text-xs font-medium text-emerald-400">

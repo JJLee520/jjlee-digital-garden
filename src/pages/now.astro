@@ -2,7 +2,7 @@
 // Now 页面：展示近期专注的几件事（独立开发者个人网站经典栏目）
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { siteConfig } from '../config/site';
-import { SpotlightCard } from '../components/effects/SpotlightCard';
+import SpotlightCard from '../components/effects/SpotlightCard.astro';
 ---
 
 <BaseLayout
@@ -20,7 +20,7 @@ import { SpotlightCard } from '../components/effects/SpotlightCard';
 
     <div class="mt-8 space-y-4">
       {siteConfig.nowItems.map((item, index) => (
-        <SpotlightCard client:visible className="p-6">
+        <SpotlightCard class="p-6">
           <p class="font-mono text-xs font-semibold text-emerald-400">
             0{index + 1} · FOCUS
           </p>

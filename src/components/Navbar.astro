@@ -1,0 +1,157 @@
+---
+// 零 React 运行时版本的主导航栏：保持与原版完全一致的胶囊外观、明暗主题切换与手机端展开菜单
+import type { NavItem } from '../config/site';
+
+interface Props {
+  brandName: string;
+  items: readonly NavItem[];
+  currentPath: string;
+}
+
+const { brandName, items, currentPath } = Astro.props;
+
+const isActive = (href: string) => {
+  if (href === '/') return currentPath === '/';
+  return currentPath === href || currentPath.startsWith(`${href}/`);
+};
+---
+
+<header class="sticky top-4 z-40 mx-auto w-full max-w-5xl px-4">
+  <nav
+    aria-label="主导航"
+    class="flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-strong)]/90 px-4 py-2.5 shadow-sm backdrop-blur-md"
+  >
+    <!-- 左侧站点品牌入口 -->
+    <a
+      href="/"
+      class="flex items-center gap-2.5 text-sm font-bold tracking-tight text-[var(--text-primary)]"
+    >
+      <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400 via-indigo-400 to-emerald-400 text-xs font-extrabold text-slate-950 shadow-sm">
+        {brandName.slice(0, 2).toUpperCase()}
+      </span>
+      <span>{brandName}</span>
+    </a>
+
+    <!-- 桌面端胶囊导航菜单 -->
+    <ul class="hidden items-center gap-1 md:flex">
+      {items.map((item) => {
+        const active = isActive(item.href);
+        return (
+          <li>
+            <a
+              href={item.href}
+              class={`rounded-xl px-3.5 py-1.5 text-sm font-medium transition-all ${
+                active
+                  ? 'bg-sky-500/15 text-sky-400 ring-1 ring-sky-400/30'
+                  : 'text-[var(--text-secondary)] hover:bg-slate-500/10 hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {item.label}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+
+    <!-- 右侧主题切换与移动端菜单按钮 -->
+    <div class="flex items-center gap-2">
+      <button
+        id="theme-toggle-btn"
+        type="button"
+        aria-label="切换明暗主题"
+        class="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+      >
+        <svg id="icon-sun" class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+        <svg id="icon-moon" class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+        </svg>
+      </button>
+
+      <button
+        id="mobile-menu-btn"
+        type="button"
+        aria-label="打开菜单"
+        aria-expanded="false"
+        class="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] md:hidden"
+      >
+        <svg id="icon-menu" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" x2="20" y1="12" y2="12" /><line x1="4" x2="20" y1="6" y2="6" /><line x1="4" x2="20" y1="18" y2="18" />
+        </svg>
+        <svg id="icon-close" class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 移动端下拉菜单面板 -->
+  <div
+    id="mobile-menu-panel"
+    class="mt-2 hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-strong)] p-3 shadow-xl md:hidden"
+  >
+    <ul class="grid grid-cols-2 gap-1.5">
+      {items.map((item) => {
+        const active = isActive(item.href);
+        return (
+          <li>
+            <a
+              href={item.href}
+              class={`block rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                active
+                  ? 'bg-sky-500/15 text-sky-400'
+                  : 'text-[var(--text-secondary)] hover:bg-slate-500/10 hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {item.label}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  </div>
+</header>
+
+<script is:inline>
+  (() => {
+    const themeBtn = document.getElementById('theme-toggle-btn');
+    const iconSun = document.getElementById('icon-sun');
+    const iconMoon = document.getElementById('icon-moon');
+    const menuBtn = document.getElementById('mobile-menu-btn');
+    const menuPanel = document.getElementById('mobile-menu-panel');
+    const iconMenu = document.getElementById('icon-menu');
+    const iconClose = document.getElementById('icon-close');
+
+    const syncThemeIcon = () => {
+      const dark = document.documentElement.classList.contains('dark');
+      if (iconSun && iconMoon) {
+        iconSun.classList.toggle('hidden', !dark);
+        iconMoon.classList.toggle('hidden', dark);
+      }
+      if (themeBtn) {
+        themeBtn.setAttribute('aria-label', dark ? '切换到浅色模式' : '切换到深色模式');
+      }
+    };
+
+    syncThemeIcon();
+
+    themeBtn?.addEventListener('click', () => {
+      const nextDark = !document.documentElement.classList.contains('dark');
+      document.documentElement.classList.toggle('dark', nextDark);
+      syncThemeIcon();
+      try {
+        localStorage.setItem('theme', nextDark ? 'dark' : 'light');
+      } catch {}
+    });
+
+    menuBtn?.addEventListener('click', () => {
+      const opening = menuPanel?.classList.contains('hidden');
+      menuPanel?.classList.toggle('hidden', !opening);
+      iconMenu?.classList.toggle('hidden', opening);
+      iconClose?.classList.toggle('hidden', !opening);
+      menuBtn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+      menuBtn.setAttribute('aria-label', opening ? '关闭菜单' : '打开菜单');
+    });
+  })();
+</script>

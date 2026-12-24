@@ -1,0 +1,54 @@
+---
+// 零 React 运行时全站访问量统计条：仅在空闲时发起一次轻量 fetch，保证首页零框架 JS 开销
+interface Props {
+  slug?: string;
+}
+
+const { slug = 'site-total' } = Astro.props;
+---
+
+<span
+  id="site-views-badge"
+  data-slug={slug}
+  class="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)]"
+>
+  <svg class="h-3.5 w-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+  <span>全站边缘访问：<strong id="site-views-num" class="font-normal">...</strong></span>
+</span>
+
+<script is:inline>
+  (() => {
+    const el = document.getElementById('site-views-badge');
+    const numEl = document.getElementById('site-views-num');
+    if (!el || !numEl) return;
+    const slug = el.getAttribute('data-slug') || 'site-total';
+
+    const load = () => {
+      fetch('/api/stats', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slug, action: 'view' }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d && typeof d.views === 'number') {
+            numEl.textContent = String(d.views);
+          } else {
+            numEl.textContent = '1';
+          }
+        })
+        .catch(() => {
+          numEl.textContent = '1';
+        });
+    };
+
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(load, { timeout: 2000 });
+    } else {
+      setTimeout(load, 200);
+    }
+  })();
+</script>

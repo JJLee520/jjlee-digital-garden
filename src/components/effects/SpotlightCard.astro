@@ -1,0 +1,31 @@
+---
+// 零 React 运行时版本的聚光灯卡片（Astro 原生实现，通过轻量化 CSS 变量追踪鼠标坐标）
+interface Props {
+  class?: string;
+}
+
+const { class: className = '' } = Astro.props;
+---
+
+<div
+  data-spotlight-card
+  class={`spotlight-card relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-colors duration-300 hover:border-[var(--border-strong)] ${className}`}
+>
+  <div aria-hidden="true" class="spotlight-glow pointer-events-none absolute -inset-px rounded-2xl opacity-0 transition-opacity duration-300" />
+  <div class="relative z-10 h-full">
+    <slot />
+  </div>
+</div>
+
+<style>
+  .spotlight-card:hover .spotlight-glow {
+    opacity: 1;
+  }
+  .spotlight-glow {
+    background: radial-gradient(
+      460px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+      rgba(56, 189, 248, 0.16),
+      transparent 60%
+    );
+  }
+</style>

@@ -3,7 +3,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { siteConfig } from '../config/site';
 import { ContactForm } from '../components/ContactForm';
-import { SpotlightCard } from '../components/effects/SpotlightCard';
+import SpotlightCard from '../components/effects/SpotlightCard.astro';
 ---
 
 <BaseLayout
@@ -19,7 +19,7 @@ import { SpotlightCard } from '../components/effects/SpotlightCard';
       如果你对我的文章、开源项目或 AI 工程实践感兴趣，欢迎直接通过下方表单留言。
     </p>
 
-    <SpotlightCard client:visible className="mt-8 p-6 sm:p-8">
+    <SpotlightCard class="mt-8 p-6 sm:p-8">
       <ContactForm client:load />
     </SpotlightCard>
 

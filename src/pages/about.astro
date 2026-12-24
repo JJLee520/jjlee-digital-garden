@@ -2,7 +2,7 @@
 // 关于我页面：个人背景、核心价值观与经历时间线
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { siteConfig } from '../config/site';
-import { SpotlightCard } from '../components/effects/SpotlightCard';
+import SpotlightCard from '../components/effects/SpotlightCard.astro';
 ---
 
 <BaseLayout
@@ -15,7 +15,7 @@ import { SpotlightCard } from '../components/effects/SpotlightCard';
       你好，我是 {siteConfig.name}
     </h1>
 
-    <SpotlightCard client:visible className="mt-6 p-6 sm:p-8">
+    <SpotlightCard class="mt-6 p-6 sm:p-8">
       <p class="text-base leading-relaxed text-[var(--text-secondary)]">
         {siteConfig.heroLead}
       </p>
