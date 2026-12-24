@@ -34,21 +34,21 @@ export interface UsesCategory {
 
 export const siteConfig = {
   // 基本身份信息
-  name: 'JJLee',
-  handle: '@JJLee520',
-  siteTitle: 'JJLee — AI Builder & 独立开发者数字花园',
-  ogSubtitle: 'AI Builder · Edge Architecture · Digital Garden',
+  name: 'GaryLee1314',
+  handle: '@GaryLee1314',
+  siteTitle: 'GaryLee1314 — AI Builder 数字花园',
+  ogSubtitle: 'AI Builder / Edge Architecture / Digital Garden',
   description:
-    '记录 AI 工程化实践、零成本边缘架构与独立产品思考的数字基地。使用 Astro + React + Cloudflare Pages 构建。',
+    'GaryLee1314（AI Builder）的数字基地，记录 AI 工程化实践、零成本边缘架构与独立产品思考。使用 Astro + React + Cloudflare Pages 构建。',
   heroEyebrow: '0 元服务器成本 · 全球边缘驱动',
   heroTitle: '用工程化思维，打造你的数字基地。',
   heroLead:
-    '你好，我是 JJLee。这里存放我的技术长文、开源实验与产品思考。全站跑在 Cloudflare 全球边缘节点上，追求极致的阅读体验与长期的内容主权。',
+    '你好，我是 GaryLee1314，一名 AI Builder。这里存放我的技术长文、开源实验与产品思考。全站跑在 Cloudflare 全球边缘节点上，追求极致的阅读体验与长期的内容主权。',
   location: '中国 · 线上无边界',
   availability: '开放技术交流与 AI 产品共创',
   // 社交链接（如暂时没有可留空或注释）
   socials: {
-    github: 'https://github.com/JJLee520',
+    github: 'https://github.com/GaryLee1314',
     x: 'https://x.com',
     email: 'hi@example.com',
   },
@@ -94,7 +94,7 @@ export const siteConfig = {
         '一套从 0 到 1 开源的现代化个人网站模板。集成 Astro 7 岛屿架构、React Bits 风格交互、Satori 自动 OG 图生成与 Cloudflare D1 边缘后端。',
       tags: ['Astro', 'React 19', 'Tailwind v4', 'Cloudflare D1'],
       status: 'Open Source',
-      repoUrl: 'https://github.com/JJLee520',
+      repoUrl: 'https://github.com/JJLee520/jjlee-digital-garden',
       liveUrl: '/',
       highlight: true,
     },
@@ -104,7 +104,7 @@ export const siteConfig = {
         '探索大模型 Agent 与本地开发工具链的深度协同，沉淀可复用的提示词工程模板与端到端自动化验证脚本。',
       tags: ['TypeScript', 'Agents', 'Automation'],
       status: 'Active',
-      repoUrl: 'https://github.com/JJLee520',
+      repoUrl: 'https://github.com/GaryLee1314',
       highlight: true,
     },
     {

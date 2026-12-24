@@ -5,8 +5,8 @@ import tailwindcss from '@tailwindcss/vite';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 
-// 读取部署环境变量或使用默认的 Cloudflare Pages 地址，确保 Sitemap 与 OG 绝对路径正确
-const siteUrl = process.env.SITE_URL || 'https://jjlee-site.pages.dev';
+// 读取部署环境变量或使用绑定的自定义域名，确保 Sitemap 与 OG 绝对路径正确
+const siteUrl = process.env.SITE_URL || 'https://garden.aaabbcc123.ccwu.cc';
 
 // https://astro.build/config
 export default defineConfig({

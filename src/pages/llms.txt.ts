@@ -4,7 +4,7 @@ import { getCollection } from 'astro:content';
 import { siteConfig } from '../config/site';
 
 export const GET: APIRoute = async ({ site }) => {
-  const baseUrl = (site?.toString() ?? 'https://jjlee-site.pages.dev').replace(/\/$/, '');
+  const baseUrl = (site?.toString() ?? 'https://garden.aaabbcc123.ccwu.cc').replace(/\/$/, '');
   const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
     (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
   );

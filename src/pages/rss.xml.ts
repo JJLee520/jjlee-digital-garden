@@ -12,7 +12,7 @@ export const GET: APIRoute = async (context) => {
   return rss({
     title: siteConfig.siteTitle,
     description: siteConfig.description,
-    site: context.site ?? 'https://jjlee-site.pages.dev',
+    site: context.site ?? 'https://garden.aaabbcc123.ccwu.cc',
     items: posts.map((post) => ({
       title: post.data.title,
       pubDate: post.data.pubDate,
