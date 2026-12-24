@@ -1,0 +1,11 @@
+# Cloudflare Pages 与 D1 数据库配置
+# 部署到 Cloudflare Pages 后，在控制台 Settings -> Functions -> D1 database bindings 中绑定 DB
+name = "jjlee-site"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "./dist"
+
+# 如果你在本地使用 `pnpm run dev:edge` 调试 D1，请取消下方注释并填入真实的 database_id
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "jjlee-site-db"
+# database_id = "00000000-0000-0000-0000-000000000000"

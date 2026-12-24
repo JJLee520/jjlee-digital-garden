@@ -1,1 +1,174 @@
 @import "tailwindcss";
+@import "@fontsource/plus-jakarta-sans/400.css";
+@import "@fontsource/plus-jakarta-sans/500.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+
+/* 自定义暗黑与浅色主题语义变量 */
+@layer base {
+  :root {
+    --bg-canvas: #fafaf9;
+    --bg-surface: rgba(255, 255, 255, 0.82);
+    --bg-surface-strong: #ffffff;
+    --border-subtle: rgba(15, 23, 42, 0.09);
+    --border-strong: rgba(15, 23, 42, 0.16);
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --accent-cyan: #0284c7;
+    --accent-emerald: #059669;
+    --grid-line: rgba(15, 23, 42, 0.045);
+  }
+
+  html.dark {
+    --bg-canvas: #060913;
+    --bg-surface: rgba(15, 23, 42, 0.62);
+    --bg-surface-strong: #0d1424;
+    --border-subtle: rgba(148, 163, 184, 0.14);
+    --border-strong: rgba(148, 163, 184, 0.25);
+    --text-primary: #f8fafc;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --accent-cyan: #38bdf8;
+    --accent-emerald: #34d399;
+    --grid-line: rgba(148, 163, 184, 0.055);
+  }
+
+  html {
+    font-family: 'Plus Jakarta Sans', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  ::selection {
+    background-color: rgba(56, 189, 248, 0.28);
+    color: var(--text-primary);
+  }
+}
+
+/* 文章正文专属排版样式（零额外插件依赖，保持轻量与极高可读性） */
+.prose-garden {
+  color: var(--text-secondary);
+  line-height: 1.85;
+  font-size: 1.03rem;
+}
+
+.prose-garden h2 {
+  color: var(--text-primary);
+  font-size: 1.45rem;
+  font-weight: 700;
+  margin-top: 2.25rem;
+  margin-bottom: 0.9rem;
+  letter-spacing: -0.015em;
+}
+
+.prose-garden h3 {
+  color: var(--text-primary);
+  font-size: 1.18rem;
+  font-weight: 600;
+  margin-top: 1.65rem;
+  margin-bottom: 0.65rem;
+}
+
+.prose-garden p {
+  margin-bottom: 1.25rem;
+}
+
+.prose-garden ul,
+.prose-garden ol {
+  margin-bottom: 1.25rem;
+  padding-left: 1.4rem;
+}
+
+.prose-garden ul {
+  list-style-type: disc;
+}
+
+.prose-garden ol {
+  list-style-type: decimal;
+}
+
+.prose-garden li {
+  margin-bottom: 0.45rem;
+}
+
+.prose-garden strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.prose-garden a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.prose-garden blockquote {
+  border-left: 3px solid var(--accent-cyan);
+  padding: 0.75rem 1rem;
+  margin: 1.4rem 0;
+  border-radius: 0 0.75rem 0.75rem 0;
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+}
+
+.prose-garden :not(pre) > code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.88em;
+  padding: 0.18rem 0.42rem;
+  border-radius: 0.375rem;
+  background-color: rgba(56, 189, 248, 0.12);
+  color: var(--accent-cyan);
+}
+
+.prose-garden pre {
+  margin: 1.4rem 0;
+  padding: 1rem 1.15rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--border-subtle);
+  overflow-x: auto;
+  font-size: 0.88rem;
+  line-height: 1.65;
+}
+
+.prose-garden table {
+  width: 100%;
+  margin: 1.5rem 0;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.prose-garden th,
+.prose-garden td {
+  border: 1px solid var(--border-subtle);
+  padding: 0.65rem 0.85rem;
+  text-align: left;
+}
+
+.prose-garden th {
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  font-weight: 600;
+}
+
+/* 尊重用户系统的“减弱动态效果”无障碍偏好 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

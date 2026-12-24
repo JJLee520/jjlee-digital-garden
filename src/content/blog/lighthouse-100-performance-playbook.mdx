@@ -1,0 +1,27 @@
+---
+title: '个人网站如何跑出 Lighthouse 四个 100 分：从字体到岛屿架构'
+ogTitle: 'Achieving 4x100 Lighthouse Scores with Astro Islands'
+description: '想放炫酷的背景和悬停动效，又不想把网页拖慢成 PPT？分享一套兼顾 React Bits 视觉质感与极致加载性能的实践方法。'
+pubDate: 2026-12-24
+tags: ['性能优化', 'Astro', 'React']
+featured: true
+---
+
+许多个人网站装上各种动画库之后，首屏加载动辄几百 KB 的 JavaScript，手机端打开直接卡顿。解决这个矛盾的关键在于 **克制** 与 **按需水合**。
+
+## 1. 岛屿架构（Islands Architecture）
+
+在 Astro 中，整个页面的静态排版、文章正文、导航结构和极光背景都可以编译成纯 HTML + CSS，**向浏览器发送 0 字节的框架运行时代码**。
+
+只有真正需要响应鼠标或点击的局部组件（比如聚光灯卡片、点赞按钮），才使用 `client:load` 或 `client:visible` 激活：
+
+- 首屏导航使用 `client:load` 保证即点即开；
+- 文章底部的统计与点赞条使用 `client:visible`，等访客滑到底部再加载。
+
+## 2. 尊重 `prefers-reduced-motion` 与触屏设备
+
+鼠标光标跟随动效在电脑上很酷，但在手机上没有鼠标悬停概念。因此在代码层通过 `@media (pointer: fine)` 检测设备类型，触屏设备直接跳过监听器注册，既省电又防误触。
+
+## 3. 字体自托管，消除外部请求阻塞
+
+把 `@fontsource/plus-jakarta-sans` 打包进本地静态资源，彻底告别第三方字体 CDN 加载缓慢或超时引起的布局偏移（CLS）。

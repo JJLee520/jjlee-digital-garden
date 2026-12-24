@@ -1,0 +1,48 @@
+---
+// 关于我页面：个人背景、核心价值观与经历时间线
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig } from '../config/site';
+import { SpotlightCard } from '../components/effects/SpotlightCard';
+---
+
+<BaseLayout
+  title={`关于我 · ${siteConfig.name}`}
+  description={`认识 ${siteConfig.name}：经历、技术栈与创作理念。`}
+>
+  <section class="max-w-3xl py-6">
+    <p class="text-xs font-semibold tracking-wider text-sky-400 uppercase">About</p>
+    <h1 class="mt-1 text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
+      你好，我是 {siteConfig.name}
+    </h1>
+
+    <SpotlightCard client:visible className="mt-6 p-6 sm:p-8">
+      <p class="text-base leading-relaxed text-[var(--text-secondary)]">
+        {siteConfig.heroLead}
+      </p>
+      <div class="mt-6 grid gap-3 border-t border-[var(--border-subtle)] pt-5 text-sm sm:grid-cols-2">
+        <div>
+          <span class="text-[var(--text-muted)]">所在地：</span>
+          <span class="font-medium text-[var(--text-primary)]">{siteConfig.location}</span>
+        </div>
+        <div>
+          <span class="text-[var(--text-muted)]">当前状态：</span>
+          <span class="font-medium text-emerald-400">{siteConfig.availability}</span>
+        </div>
+      </div>
+    </SpotlightCard>
+
+    <h2 class="mt-12 text-2xl font-bold tracking-tight text-[var(--text-primary)]">经历时间线</h2>
+    <div class="mt-6 space-y-4 border-l border-[var(--border-subtle)] pl-5">
+      {siteConfig.timeline.map((item) => (
+        <div class="relative rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 backdrop-blur-md">
+          <span class="absolute top-6 -left-[25px] h-2.5 w-2.5 rounded-full bg-sky-400 ring-4 ring-[var(--bg-canvas)]" />
+          <p class="font-mono text-xs text-sky-400">{item.period}</p>
+          <h3 class="mt-1 text-lg font-semibold text-[var(--text-primary)]">
+            {item.role} · <span class="text-[var(--text-secondary)]">{item.organization}</span>
+          </h3>
+          <p class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">{item.summary}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

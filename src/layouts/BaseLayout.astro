@@ -1,0 +1,138 @@
+---
+// 全站通用布局：统一注入 SEO / OpenGraph / Twitter Card / JSON-LD / 主题防闪屏脚本与导航页脚
+import '../styles/global.css';
+import { siteConfig } from '../config/site';
+import { AuroraBg } from '../components/effects/AuroraBg';
+import { TargetCursor } from '../components/effects/TargetCursor';
+import { Navbar } from '../components/Navbar';
+import { ArticleInteraction } from '../components/ArticleInteraction';
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogImage?: string;
+  type?: 'website' | 'article';
+  publishedTime?: string;
+}
+
+const {
+  title = siteConfig.siteTitle,
+  description = siteConfig.description,
+  ogImage = '/og/home.png',
+  type = 'website',
+  publishedTime,
+} = Astro.props;
+
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin);
+const ogImageUrl = new URL(ogImage, Astro.site ?? Astro.url.origin);
+
+// 生成面向搜索引擎与大模型爬虫的结构化 JSON-LD 数据
+const structuredData =
+  type === 'article'
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'BlogPosting',
+        headline: title,
+        description,
+        image: ogImageUrl.toString(),
+        datePublished: publishedTime,
+        author: {
+          '@type': 'Person',
+          name: siteConfig.name,
+          url: Astro.site?.toString() ?? Astro.url.origin,
+        },
+      }
+    : {
+        '@context': 'https://schema.org',
+        '@type': 'Person',
+        name: siteConfig.name,
+        url: Astro.site?.toString() ?? Astro.url.origin,
+        sameAs: [siteConfig.socials.github, siteConfig.socials.x].filter(Boolean),
+        description,
+      };
+---
+
+<!doctype html>
+<html lang="zh-CN" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonicalUrl.toString()} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={`${siteConfig.name} RSS`}
+      href={new URL('/rss.xml', Astro.site ?? Astro.url.origin).toString()}
+    />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="generator" content={Astro.generator} />
+
+    <!-- OpenGraph 社交分享卡片元数据 -->
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl.toString()} />
+    <meta property="og:image" content={ogImageUrl.toString()} />
+    <meta property="og:site_name" content={siteConfig.name} />
+
+    <!-- Twitter / X 大图卡片元数据 -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl.toString()} />
+
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+
+    <!-- 内联防闪屏脚本：在页面绘制前读取本地偏好并设定主题类 -->
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem('theme');
+          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          const useDark = saved ? saved === 'dark' : prefersDark || true;
+          document.documentElement.classList.toggle('dark', useDark);
+        } catch {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
+  </head>
+  <body class="flex min-h-screen flex-col">
+    <AuroraBg />
+    <TargetCursor client:idle />
+
+    <Navbar
+      client:load
+      brandName={siteConfig.name}
+      items={siteConfig.nav}
+      currentPath={Astro.url.pathname}
+    />
+
+    <main class="mx-auto w-full max-w-5xl flex-1 px-4 pt-10 pb-20">
+      <slot />
+    </main>
+
+    <footer class="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/50 backdrop-blur-md">
+      <div class="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between">
+        <div class="space-y-1">
+          <p class="text-sm font-medium text-[var(--text-primary)]">
+            © {new Date().getFullYear()} {siteConfig.name} · Powered by Astro & Cloudflare Edge
+          </p>
+          <p class="text-xs text-[var(--text-muted)]">
+            0 元服务器成本 · 内容与数据 100% 自主掌握
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4 text-xs text-[var(--text-secondary)]">
+          <ArticleInteraction client:visible slug="site-total" compact />
+          <a href="/uses" class="hover:text-sky-400">Uses</a>
+          <a href="/rss.xml" class="hover:text-sky-400">RSS</a>
+          <a href="/llms.txt" class="hover:text-sky-400">llms.txt</a>
+          <a href="/sitemap-index.xml" class="hover:text-sky-400">Sitemap</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

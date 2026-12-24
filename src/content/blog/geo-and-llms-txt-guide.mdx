@@ -1,0 +1,25 @@
+---
+title: 'AI 搜索时代：如何为个人网站配置 llms.txt 与结构化数据'
+ogTitle: 'GEO Playbook: llms.txt and Structured Data for Personal Sites'
+description: '除了传统 Google SEO，2026 年的个人网站更需要做好 GEO（生成式引擎优化），让大模型爬虫精准理解并引用你的文章。'
+pubDate: 2026-12-22
+tags: ['GEO', 'AI 搜索', 'SEO']
+featured: true
+---
+
+以前我们做个人网站优化，只关心 Google 和百度的收录（SEO）。但现在越来越多人直接向大模型提问——如果你的个人网站没有针对 AI 阅读做结构优化，你的高质量文章就很难被正确引用。
+
+## 什么是 GEO 与 `llms.txt`？
+
+**GEO（Generative Engine Optimization）** 的核心目标是提高内容对大语言模型的信噪比。`llms.txt` 就像给 AI 看的 `robots.txt` + 站点导航地图：
+
+- **剔除 HTML 噪音**：AI 不想解析复杂的导航栏、页脚与 CSS 类名，它需要直白的 Markdown 摘要与链接。
+- **在构建期自动更新**：借助 Astro 静态端点 `src/pages/llms.txt.ts`，每次发布新文章时，站点会自动重新生成最新的全站目录清单。
+
+## 别忘了 JSON-LD 与自动 OG 分享图
+
+除了给机器看的 `llms.txt`，发在推特（X）和微信上的**社交分享卡片（OG Image）**同样决定了点击率：
+
+> 在本项目里，我们利用 `satori` 与 `@resvg/resvg-js` 在构建期为每篇文章自动生成 `1200×630` 的高清 PNG 分享图，零外部 API 依赖，发链接即出大图卡片。
+
+你可以直接访问本网站的 [/llms.txt](/llms.txt) 查看实时生成效果。

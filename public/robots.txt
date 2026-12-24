@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+# 引导大模型搜索引擎优先读取站点索引
+# llms.txt: /llms.txt
+Sitemap: /sitemap-index.xml
