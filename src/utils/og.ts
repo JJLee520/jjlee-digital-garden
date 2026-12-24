@@ -65,7 +65,7 @@ export async function renderOgPng(params: {
           fontFamily: 'Plus Jakarta Sans',
         },
         children: [
-          // 顶部标签栏（固定 64px）
+          // 顶部标签栏（固定 64px，内容区宽 1072px 防止 Satori 溢出）
           {
             type: 'div',
             props: {
@@ -73,7 +73,7 @@ export async function renderOgPng(params: {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                width: '100%',
+                width: '1072px',
                 height: '64px',
                 flexShrink: 0,
               },
@@ -154,7 +154,7 @@ export async function renderOgPng(params: {
               ],
             },
           },
-          // 底部作者与网址签名（固定 90px）
+          // 底部作者与网址签名（固定 90px，内容区宽 1072px）
           {
             type: 'div',
             props: {
@@ -162,7 +162,7 @@ export async function renderOgPng(params: {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                width: '100%',
+                width: '1072px',
                 height: '90px',
                 flexShrink: 0,
                 borderTop: '1px solid rgba(148, 163, 184, 0.22)',
