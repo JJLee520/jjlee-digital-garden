@@ -67,7 +67,7 @@ export const siteConfig = {
     { label: '项目', href: '/projects' },
     { label: '关于', href: '/about' },
     { label: 'Now', href: '/now' },
-    { label: '建站器', href: '/builder' },
+    { label: '极光简历', href: '/resume' },
     { label: '联系', href: '/contact' },
   ] satisfies NavItem[],
 

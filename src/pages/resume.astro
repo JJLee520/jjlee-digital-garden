@@ -1,0 +1,23 @@
+---
+// 极光简历独立工作台页面（完全对标 Aurora Harbor 三步极简向导布局，不受博客主导航干扰）
+import '../styles/global.css';
+import { siteConfig } from '../config/site';
+import { ResumeApp } from '../components/resume/ResumeApp';
+---
+
+<!doctype html>
+<html lang="zh-CN" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>极光简历 · 一键生成线上个人简历 | {siteConfig.name}</title>
+    <meta
+      name="description"
+      content="无状态三步极简向导：从 X / GitHub 导入或在线编辑履历，一键 Direct Upload 部署你的个人线上简历到 Cloudflare Pages（支持自定义域名与 PDF 导出）。"
+    />
+  </head>
+  <body class="bg-[#07090f] text-slate-100 antialiased" style="background-image: none;">
+    <ResumeApp client:load />
+  </body>
+</html>

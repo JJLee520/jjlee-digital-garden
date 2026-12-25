@@ -1,80 +1,23 @@
 ---
-// 在线建站工作台：默认提供“推特一键直推 Cloudflare”模式，并保留“完整博客模板定制”切换
-import BaseLayout from '../layouts/BaseLayout.astro';
+// 将 /builder 统一升级为极光简历三步工作台，保证原入口与新入口体验一致
+import '../styles/global.css';
 import { siteConfig } from '../config/site';
-import { XOneClickDeploy } from '../components/XOneClickDeploy';
-import { SiteBuilder } from '../components/SiteBuilder';
+import { ResumeApp } from '../components/resume/ResumeApp';
 ---
 
-<BaseLayout
-  title={`推特一键建站 · ${siteConfig.name}`}
-  description="输入你的 X (Twitter) 账号自动抓取资料与精选推文生成个人主页，10 秒一键 Direct Upload 上线 Cloudflare Pages。"
->
-  <section class="py-4">
-    <div class="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-      <div class="max-w-2xl">
-        <div class="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-400">
-          <span>X-to-Cloudflare · 无需 GitHub · 10 秒直出网页</span>
-        </div>
-        <h1 class="mt-3 text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
-          用你的推特信息，一键上线个人网站
-        </h1>
-        <p class="mt-2.5 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-          输入 X 用户名自动拉取头像、Bio 与精选长文生成预览；填入 Cloudflare API Token，直接一键部署到你自己的 <code class="rounded bg-sky-500/10 px-1.5 py-0.5 font-mono text-xs text-sky-400">*.pages.dev</code> 免费域名。
-        </p>
-      </div>
-
-      <!-- 双模式切换选项卡 -->
-      <div class="inline-flex shrink-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 backdrop-blur-md">
-        <button
-          id="mode-x-btn"
-          type="button"
-          class="rounded-lg bg-sky-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition"
-        >
-          𝕏 推特一键直推
-        </button>
-        <button
-          id="mode-full-btn"
-          type="button"
-          class="rounded-lg px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
-        >
-          完整博客模板定制
-        </button>
-      </div>
-    </div>
-
-    <div id="panel-x">
-      <XOneClickDeploy client:load />
-    </div>
-
-    <div id="panel-full" class="hidden">
-      <SiteBuilder client:visible />
-    </div>
-  </section>
-
-  <script is:inline>
-    (() => {
-      const btnX = document.getElementById('mode-x-btn');
-      const btnFull = document.getElementById('mode-full-btn');
-      const panelX = document.getElementById('panel-x');
-      const panelFull = document.getElementById('panel-full');
-
-      const activeClass = 'rounded-lg bg-sky-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition';
-      const idleClass = 'rounded-lg px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]';
-
-      btnX?.addEventListener('click', () => {
-        panelX?.classList.remove('hidden');
-        panelFull?.classList.add('hidden');
-        if (btnX) btnX.className = activeClass;
-        if (btnFull) btnFull.className = idleClass;
-      });
-
-      btnFull?.addEventListener('click', () => {
-        panelFull?.classList.remove('hidden');
-        panelX?.classList.add('hidden');
-        if (btnFull) btnFull.className = activeClass;
-        if (btnX) btnX.className = idleClass;
-      });
-    })();
-  </script>
-</BaseLayout>
+<!doctype html>
+<html lang="zh-CN" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>极光简历 · 一键生成线上个人简历 | {siteConfig.name}</title>
+    <meta
+      name="description"
+      content="无状态三步极简向导：从 X / GitHub 导入或在线编辑履历，一键 Direct Upload 部署你的个人线上简历到 Cloudflare Pages。"
+    />
+  </head>
+  <body class="bg-[#07090f] text-slate-100 antialiased" style="background-image: none;">
+    <ResumeApp client:load />
+  </body>
+</html>
