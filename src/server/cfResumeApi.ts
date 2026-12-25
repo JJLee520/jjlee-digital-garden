@@ -7,8 +7,20 @@ import {
   renderResumeHtml,
   renderResumeLlmsTxt,
   renderResumeRobotsTxt,
+  sanitizeResumeData,
   type ResumeData,
 } from '../utils/resumeTemplate';
+
+// 统一返回 JSON 响应头，避免各 API 路由重复编写响应构造逻辑
+export function jsonApiResponse(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    },
+  });
+}
 
 const CF_API_BASE = 'https://api.cloudflare.com/client/v4';
 
@@ -293,19 +305,27 @@ export async function deployResumePagesProject(params: {
     if (created?.subdomain) subdomain = created.subdomain;
   }
 
+  const cleanResume = sanitizeResumeData(params.resumeData);
   const targetMetaUrl = params.siteUrlForMeta || `https://${subdomain}`;
   const filesToDeploy = [
     {
       route: '/index.html',
       ext: 'html',
       contentType: 'text/html; charset=utf-8',
-      content: renderResumeHtml(params.resumeData, targetMetaUrl),
+      content: renderResumeHtml(cleanResume, targetMetaUrl),
+    },
+    {
+      // 同步上传结构化简历 JSON，方便后续免数据库直接拉回旧简历更新
+      route: '/resume-data.json',
+      ext: 'json',
+      contentType: 'application/json; charset=utf-8',
+      content: JSON.stringify(cleanResume, null, 2),
     },
     {
       route: '/llms.txt',
       ext: 'txt',
       contentType: 'text/plain; charset=utf-8',
-      content: renderResumeLlmsTxt(params.resumeData, targetMetaUrl),
+      content: renderResumeLlmsTxt(cleanResume, targetMetaUrl),
     },
     {
       route: '/robots.txt',
@@ -317,7 +337,7 @@ export async function deployResumePagesProject(params: {
       route: '/favicon.svg',
       ext: 'svg',
       contentType: 'image/svg+xml',
-      content: renderResumeFaviconSvg(params.resumeData.name, params.resumeData.theme),
+      content: renderResumeFaviconSvg(cleanResume.name, cleanResume.theme),
     },
   ];
 

@@ -1,13 +1,7 @@
 // 边缘接口：一键从 X (Twitter) 与/或 GitHub 拉取公开个人简介、头像及代表开源项目填入简历
 
 import type { ResumeProject } from '../../../src/utils/resumeTemplate';
-
-function jsonRes(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
-  });
-}
+import { jsonApiResponse } from '../../../src/server/cfResumeApi';
 
 function cleanUserHandle(raw: unknown, platform: 'x' | 'github'): string {
   if (typeof raw !== 'string') return '';
@@ -32,7 +26,7 @@ export const onRequestPost: PagesFunction = async ({ request }) => {
   const ghUser = cleanUserHandle(body.githubHandle, 'github');
 
   if (!xUser && !ghUser) {
-    return jsonRes({ ok: false, error: '请至少填写一个有效的 X 用户名或 GitHub 用户名' }, 400);
+    return jsonApiResponse({ ok: false, error: '请至少填写一个有效的 X 用户名或 GitHub 用户名' }, 400);
   }
 
   let name = '';
@@ -166,13 +160,13 @@ export const onRequestPost: PagesFunction = async ({ request }) => {
   }
 
   if (!name) {
-    return jsonRes(
+    return jsonApiResponse(
       { ok: false, error: '未能从 X 或 GitHub 读取到公开信息，请检查用户名是否正确' },
       404
     );
   }
 
-  return jsonRes({
+  return jsonApiResponse({
     ok: true,
     data: {
       name,

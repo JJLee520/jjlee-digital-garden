@@ -1,4 +1,4 @@
-// 极光简历前端 API 封装与 Cloudflare 预填授权链接构造器
+// 极光简历前端 API 封装、本地头像压缩与 Cloudflare 预填授权链接构造器
 import type { ResumeData, ResumeProject, ResumeThemeId } from '../../utils/resumeTemplate';
 
 export interface ExistingPagesProjectSummary {
@@ -75,7 +75,7 @@ export interface ImportedSocialData {
   notice?: string;
 }
 
-// 构造 Cloudflare 官方预填权限 API Token 跳转链接（自动勾选 Pages + Account + Zone + DNS 权限）
+// 构造 Cloudflare 官方预填权限 API Token 跳转链接（支持最小仅 Pages 权限与含域名完整权限）
 export function buildPrefilledResumeTokenUrl(mode: 'minimal' | 'full' = 'full'): string {
   const minimalPermissions = [
     { key: 'account_settings', type: 'read' },
@@ -89,7 +89,7 @@ export function buildPrefilledResumeTokenUrl(mode: 'minimal' | 'full' = 'full'):
   ];
 
   const permissions = mode === 'full' ? fullPermissions : minimalPermissions;
-  const tokenName = mode === 'full' ? 'ResumeHarbor-Pages' : 'ResumeHarbor-Quick';
+  const tokenName = mode === 'full' ? 'ResumeHarbor-Full' : 'ResumeHarbor-Pages';
 
   const params = new URLSearchParams({
     permissionGroupKeys: JSON.stringify(permissions),
@@ -101,7 +101,7 @@ export function buildPrefilledResumeTokenUrl(mode: 'minimal' | 'full' = 'full'):
   return `https://dash.cloudflare.com/profile/api-tokens?${params.toString()}`;
 }
 
-// 若用户输入根域名或常见免费二级后缀根域，自动补齐 cv. 次级前缀，避免直接占用根域影响主业务
+// 若输入根域或常见免费二级后缀根域，自动补齐 cv. 前缀，避免影响主站
 export function resolveResumeDomainTarget(
   rawInput: string,
   knownZones: Array<{ name: string }> = []
@@ -144,6 +144,36 @@ export function resolveResumeDomainTarget(
   return { cleanZone: '', hostname: cleaned };
 }
 
+// 浏览器端将上传的本地头像缩放裁切为 200x200 轻量 Data URL，无需外部图床
+export async function compressAvatarFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('读取图片失败'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('无效的图片格式'));
+      img.onload = () => {
+        const size = 200;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('浏览器不支持画布处理'));
+          return;
+        }
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 async function postJson<T>(url: string, body: unknown): Promise<T> {
   const resp = await fetch(url, {
     method: 'POST',
@@ -166,6 +196,10 @@ export function verifyResumeTokenApi(token: string): Promise<VerifyResumeTokenDa
   return postJson<VerifyResumeTokenData>('/api/resume/verify-token', { token });
 }
 
+export function loadExistingResumeApi(host: string): Promise<ResumeData> {
+  return postJson<ResumeData>('/api/resume/load-existing', { host });
+}
+
 function cleanSocialInput(raw: string | undefined, platform: 'x' | 'github'): string {
   if (!raw) return '';
   let s = raw.trim();
@@ -185,7 +219,7 @@ export async function importSocialProfileApi(payload: {
   const xUser = cleanSocialInput(payload.xHandle, 'x');
   const ghUser = cleanSocialInput(payload.githubHandle, 'github');
   if (!xUser && !ghUser) {
-    throw new Error('请至少填写一个有效的 X 或 GitHub 用户名');
+    throw new Error('请填写有效的 X 或 GitHub 用户名');
   }
 
   let name = '';
@@ -200,7 +234,6 @@ export async function importSocialProfileApi(payload: {
   const skillsSet = new Set<string>();
   let xFailedNotice = '';
 
-  // 1. 优先由浏览器直接调用 GitHub 公开 API（支持 CORS，避免 Cloudflare 边缘共享 IP 触发限流）
   const ghBrowserPromise = ghUser
     ? Promise.all([
         fetch(`https://api.github.com/users/${encodeURIComponent(ghUser)}`, {
@@ -213,7 +246,6 @@ export async function importSocialProfileApi(payload: {
       ]).catch(() => [null, null])
     : Promise.resolve([null, null]);
 
-  // 2. X 资料走边缘接口拉取（避免浏览器 CORS 限制）
   const xServerPromise = xUser
     ? fetch('/api/resume/import-social', {
         method: 'POST',
@@ -239,7 +271,7 @@ export async function importSocialProfileApi(payload: {
     email = xData.email || email;
     xHandle = xData.xHandle || xHandle;
   } else if (xUser) {
-    xFailedNotice = `X (@${xUser}) 公开接口暂忙，`;
+    xFailedNotice = `X 暂忙，`;
   }
 
   const gh = ghUserJson as {
@@ -287,17 +319,15 @@ export async function importSocialProfileApi(payload: {
     }
   }
 
-  // 若浏览器端 GitHub API 也被限流，退回由服务端 HTML 兜底解析
   if (!name && ghUser) {
-    const serverFallback = await postJson<ImportedSocialData>('/api/resume/import-social', {
+    return postJson<ImportedSocialData>('/api/resume/import-social', {
       xHandle: xUser,
       githubHandle: ghUser,
     });
-    return serverFallback;
   }
 
   if (!name) {
-    throw new Error(`${xFailedNotice}未能拉取到公开个人资料，请确认用户名拼写或直接手动填写`);
+    throw new Error(`${xFailedNotice}未拉取到公开资料，请核对用户名`);
   }
 
   return {
@@ -311,7 +341,7 @@ export async function importSocialProfileApi(payload: {
     github,
     projects,
     skills: Array.from(skillsSet),
-    notice: xFailedNotice ? `${xFailedNotice}已自动优先导入 GitHub 资料` : undefined,
+    notice: xFailedNotice ? `${xFailedNotice}已导入 GitHub 资料` : undefined,
   };
 }
 

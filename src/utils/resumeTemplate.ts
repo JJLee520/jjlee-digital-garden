@@ -1,4 +1,4 @@
-// 线上个人简历静态页面模板生成器（零外部依赖，自适应手机/桌面，并内置专业 A4 PDF 打印排版）
+// 线上个人简历静态页面模板生成器（零外部依赖，自适应手机/桌面，内置裂图兜底与 A4 PDF 打印优化）
 
 export type ResumeThemeId = 'classic' | 'dark' | 'split';
 
@@ -46,6 +46,7 @@ export const DEFAULT_RESUME_DATA: ResumeData = {
   title: 'AI 全栈工程师 · AI Builder',
   location: '上海 · Remote',
   email: 'hi@example.com',
+  phone: '',
   website: 'https://garden.aaabbcc123.ccwu.cc',
   github: 'https://github.com/GaryLee1314',
   xHandle: 'GaryLee1314',
@@ -120,37 +121,80 @@ function normalizeUrl(raw: string): string {
   return `https://${s}`;
 }
 
+// 限制并清洗前端传来的简历字段数量，防止异常超大载荷
+export function sanitizeResumeData(raw: ResumeData): ResumeData {
+  return {
+    theme: raw.theme === 'dark' || raw.theme === 'split' ? raw.theme : 'classic',
+    name: String(raw.name || '').trim().slice(0, 80) || 'My Resume',
+    title: String(raw.title || '').trim().slice(0, 120),
+    location: String(raw.location || '').trim().slice(0, 80),
+    email: String(raw.email || '').trim().slice(0, 120),
+    phone: String(raw.phone || '').trim().slice(0, 40),
+    website: String(raw.website || '').trim().slice(0, 200),
+    github: String(raw.github || '').trim().slice(0, 200),
+    xHandle: String(raw.xHandle || '').trim().slice(0, 60),
+    avatarUrl: String(raw.avatarUrl || '').trim().slice(0, 260000),
+    summary: String(raw.summary || '').trim().slice(0, 1500),
+    skills: Array.isArray(raw.skills)
+      ? raw.skills.map((s) => String(s).trim().slice(0, 50)).filter(Boolean).slice(0, 40)
+      : [],
+    experiences: Array.isArray(raw.experiences)
+      ? raw.experiences.slice(0, 15).map((e) => ({
+          company: String(e.company || '').trim().slice(0, 100),
+          role: String(e.role || '').trim().slice(0, 100),
+          period: String(e.period || '').trim().slice(0, 60),
+          highlights: Array.isArray(e.highlights)
+            ? e.highlights.map((h) => String(h).trim().slice(0, 400)).filter(Boolean).slice(0, 12)
+            : [],
+        }))
+      : [],
+    projects: Array.isArray(raw.projects)
+      ? raw.projects.slice(0, 15).map((p) => ({
+          name: String(p.name || '').trim().slice(0, 120),
+          roleOrTag: String(p.roleOrTag || '').trim().slice(0, 80),
+          summary: String(p.summary || '').trim().slice(0, 500),
+          url: p.url ? String(p.url).trim().slice(0, 240) : '',
+        }))
+      : [],
+    educations: Array.isArray(raw.educations)
+      ? raw.educations.slice(0, 10).map((ed) => ({
+          school: String(ed.school || '').trim().slice(0, 120),
+          degree: String(ed.degree || '').trim().slice(0, 120),
+          period: String(ed.period || '').trim().slice(0, 60),
+        }))
+      : [],
+  };
+}
+
 // 生成完整、独立可部署、支持 A4 打印导出 PDF 的线上简历 index.html
-export function renderResumeHtml(data: ResumeData, siteUrl: string): string {
+export function renderResumeHtml(rawData: ResumeData, siteUrl: string): string {
+  const data = sanitizeResumeData(rawData);
   const safeSiteUrl = siteUrl.replace(/\/+$/, '');
   const cleanHandle = (data.xHandle || '').replace(/^@+/, '').trim();
   const initials = escapeHtml(
     (data.name.replace(/[^a-zA-Z0-9\u4e00-\u9fa5]/g, '').slice(0, 2) || 'CV').toUpperCase()
   );
 
+  // 外链头像支持加载失败时自动隐藏并无缝展示首字母徽章，避免出现裂图
   const avatarHtml = data.avatarUrl?.trim()
-    ? `<img class="avatar" src="${escapeHtml(data.avatarUrl.trim())}" alt="${escapeHtml(data.name)}" />`
+    ? `<img class="avatar" src="${escapeHtml(data.avatarUrl.trim())}" alt="${escapeHtml(data.name)}" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';" /><div class="avatar avatar-fallback" style="display:none;">${initials}</div>`
     : `<div class="avatar avatar-fallback">${initials}</div>`;
 
   const contactItems: string[] = [];
-  if (data.location.trim()) contactItems.push(`<span>📍 ${escapeHtml(data.location.trim())}</span>`);
-  if (data.email.trim()) {
-    contactItems.push(
-      `<a href="mailto:${escapeHtml(data.email.trim())}">✉️ ${escapeHtml(data.email.trim())}</a>`
-    );
+  if (data.location) contactItems.push(`<span>📍 ${escapeHtml(data.location)}</span>`);
+  if (data.email) {
+    contactItems.push(`<a href="mailto:${escapeHtml(data.email)}">✉️ ${escapeHtml(data.email)}</a>`);
   }
-  if (data.phone?.trim()) contactItems.push(`<span>📱 ${escapeHtml(data.phone.trim())}</span>`);
-  if (data.website?.trim()) {
+  if (data.phone) contactItems.push(`<span>📱 ${escapeHtml(data.phone)}</span>`);
+  if (data.website) {
     const u = normalizeUrl(data.website);
     contactItems.push(
       `<a href="${escapeHtml(u)}" target="_blank" rel="noreferrer">🌐 ${escapeHtml(data.website.replace(/^https?:\/\//i, ''))}</a>`
     );
   }
-  if (data.github?.trim()) {
+  if (data.github) {
     const u = normalizeUrl(data.github);
-    contactItems.push(
-      `<a href="${escapeHtml(u)}" target="_blank" rel="noreferrer">GitHub ↗</a>`
-    );
+    contactItems.push(`<a href="${escapeHtml(u)}" target="_blank" rel="noreferrer">GitHub ↗</a>`);
   }
   if (cleanHandle) {
     contactItems.push(
@@ -159,12 +203,11 @@ export function renderResumeHtml(data: ResumeData, siteUrl: string): string {
   }
 
   const skillsHtml = data.skills
-    .filter((s) => s.trim())
-    .map((s) => `<span class="skill-tag">${escapeHtml(s.trim())}</span>`)
+    .map((s) => `<span class="skill-tag">${escapeHtml(s)}</span>`)
     .join('');
 
   const experiencesHtml = data.experiences
-    .filter((exp) => exp.company.trim() || exp.role.trim())
+    .filter((exp) => exp.company || exp.role)
     .map(
       (exp) => `<article class="item avoid-break">
         <div class="item-head">
@@ -175,26 +218,23 @@ export function renderResumeHtml(data: ResumeData, siteUrl: string): string {
           <span class="period">${escapeHtml(exp.period)}</span>
         </div>
         <ul class="bullets">
-          ${exp.highlights
-            .filter((h) => h.trim())
-            .map((h) => `<li>${escapeHtml(h.trim())}</li>`)
-            .join('')}
+          ${exp.highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join('')}
         </ul>
       </article>`
     )
     .join('');
 
   const projectsHtml = data.projects
-    .filter((p) => p.name.trim())
+    .filter((p) => p.name)
     .map(
       (p) => `<article class="project-card avoid-break">
         <div class="item-head">
           <h3>${
-            p.url?.trim()
+            p.url
               ? `<a href="${escapeHtml(normalizeUrl(p.url))}" target="_blank" rel="noreferrer">${escapeHtml(p.name)} ↗</a>`
               : escapeHtml(p.name)
           }</h3>
-          ${p.roleOrTag.trim() ? `<span class="tag-pill">${escapeHtml(p.roleOrTag)}</span>` : ''}
+          ${p.roleOrTag ? `<span class="tag-pill">${escapeHtml(p.roleOrTag)}</span>` : ''}
         </div>
         <p class="proj-desc">${escapeHtml(p.summary)}</p>
       </article>`
@@ -202,12 +242,12 @@ export function renderResumeHtml(data: ResumeData, siteUrl: string): string {
     .join('');
 
   const educationsHtml = data.educations
-    .filter((ed) => ed.school.trim())
+    .filter((ed) => ed.school)
     .map(
       (ed) => `<div class="edu-row avoid-break">
         <div>
           <strong>${escapeHtml(ed.school)}</strong>
-          <span class="edu-deg"> · ${escapeHtml(ed.degree)}</span>
+          ${ed.degree ? `<span class="edu-deg"> · ${escapeHtml(ed.degree)}</span>` : ''}
         </div>
         <span class="period">${escapeHtml(ed.period)}</span>
       </div>`
@@ -216,21 +256,23 @@ export function renderResumeHtml(data: ResumeData, siteUrl: string): string {
 
   const isDark = data.theme === 'dark';
   const isSplit = data.theme === 'split';
+  const ogAvatar =
+    data.avatarUrl && /^https?:\/\//i.test(data.avatarUrl) ? data.avatarUrl : '';
 
   return `<!doctype html>
 <html lang="zh-CN" class="${isDark ? 'theme-dark' : isSplit ? 'theme-split' : 'theme-classic'}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${escapeHtml(data.name)} — ${escapeHtml(data.title)} | 在线个人简历</title>
+  <title>${escapeHtml(data.name)}${data.title ? ` — ${escapeHtml(data.title)}` : ''}</title>
   <meta name="description" content="${escapeHtml(data.summary)}" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="canonical" href="${escapeHtml(safeSiteUrl)}/" />
   <meta property="og:type" content="profile" />
-  <meta property="og:title" content="${escapeHtml(data.name)} — ${escapeHtml(data.title)}" />
+  <meta property="og:title" content="${escapeHtml(data.name)}${data.title ? ` — ${escapeHtml(data.title)}` : ''}" />
   <meta property="og:description" content="${escapeHtml(data.summary)}" />
   <meta property="og:url" content="${escapeHtml(safeSiteUrl)}/" />
-  ${data.avatarUrl?.trim() ? `<meta property="og:image" content="${escapeHtml(data.avatarUrl.trim())}" />` : ''}
+  ${ogAvatar ? `<meta property="og:image" content="${escapeHtml(ogAvatar)}" />` : ''}
   <style>
     :root {
       --bg: #f3f4f6;
@@ -277,12 +319,9 @@ export function renderResumeHtml(data: ResumeData, siteUrl: string): string {
       max-width: 880px;
       margin: 0 auto 14px;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
+      justify-content: flex-end;
+      gap: 8px;
     }
-    .toolbar-note { font-size: 12px; color: var(--text-muted); }
-    .toolbar-actions { display: flex; gap: 8px; }
     .btn {
       border: 1px solid var(--border);
       background: var(--paper);
@@ -449,12 +488,14 @@ export function renderResumeHtml(data: ResumeData, siteUrl: string): string {
       html.theme-split .header { border-right: none; border-bottom: 1px solid var(--border); padding-right: 0; padding-bottom: 20px; }
       .header { flex-direction: column; }
     }
-    /* 打印 / 导出 A4 PDF 专属优化样式 */
+    /* 打印 / 导出 A4 PDF 专属优化样式（双栏自动回退为流式单栏，避免浏览器分页裁切） */
     @media print {
       @page { size: A4; margin: 12mm; }
       body { background: #ffffff !important; color: #0f172a !important; padding: 0; }
       .no-print { display: none !important; }
-      .paper {
+      .paper,
+      html.theme-split .paper {
+        display: block !important;
         max-width: none;
         border: none;
         box-shadow: none;
@@ -467,17 +508,22 @@ export function renderResumeHtml(data: ResumeData, siteUrl: string): string {
         --text-sub: #334155;
         --text-muted: #64748b;
       }
+      html.theme-split .header {
+        flex-direction: row !important;
+        border-right: none !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+        padding-right: 0 !important;
+        padding-bottom: 20px !important;
+        margin-bottom: 20px !important;
+      }
       .avoid-break { break-inside: avoid; page-break-inside: avoid; }
     }
   </style>
 </head>
 <body>
   <div class="toolbar no-print">
-    <span class="toolbar-note">在线简历 · 支持桌面/手机阅读与 A4 打印导出</span>
-    <div class="toolbar-actions">
-      <button class="btn" type="button" id="toggle-mode">切换深浅模式</button>
-      <button class="btn btn-accent" type="button" onclick="window.print()">导出 PDF / 打印</button>
-    </div>
+    <button class="btn" type="button" id="toggle-mode">切换深浅</button>
+    <button class="btn btn-accent" type="button" onclick="window.print()">导出 PDF</button>
   </div>
 
   <main class="paper">
@@ -485,14 +531,14 @@ export function renderResumeHtml(data: ResumeData, siteUrl: string): string {
       ${avatarHtml}
       <div>
         <h1>${escapeHtml(data.name)}</h1>
-        <p class="subtitle">${escapeHtml(data.title)}</p>
+        ${data.title ? `<p class="subtitle">${escapeHtml(data.title)}</p>` : ''}
         <div class="contacts">${contactItems.join('')}</div>
       </div>
     </header>
 
     <div class="main-col">
       ${
-        data.summary.trim()
+        data.summary
           ? `<section class="section"><h2 class="sec-title">个人简介</h2><p class="summary">${escapeHtml(data.summary)}</p></section>`
           : ''
       }
@@ -522,8 +568,8 @@ export function renderResumeHtml(data: ResumeData, siteUrl: string): string {
       }
 
       <div class="footer-sign no-print">
-        <span>在线网址：${escapeHtml(safeSiteUrl)}</span>
-        <span><a href="/llms.txt">llms.txt (AI 可读履历)</a></span>
+        <span>${escapeHtml(safeSiteUrl)}</span>
+        <span><a href="/llms.txt">llms.txt</a></span>
       </div>
     </div>
   </main>
@@ -544,10 +590,11 @@ export function renderResumeHtml(data: ResumeData, siteUrl: string): string {
 </html>`;
 }
 
-export function renderResumeLlmsTxt(data: ResumeData, siteUrl: string): string {
+export function renderResumeLlmsTxt(rawData: ResumeData, siteUrl: string): string {
+  const data = sanitizeResumeData(rawData);
   const safeSiteUrl = siteUrl.replace(/\/+$/, '');
   const lines = [
-    `# ${data.name} — ${data.title}`,
+    `# ${data.name}${data.title ? ` — ${data.title}` : ''}`,
     '',
     `> ${data.summary.replace(/\s+/g, ' ').trim()}`,
     '',
@@ -565,6 +612,9 @@ export function renderResumeLlmsTxt(data: ResumeData, siteUrl: string): string {
     ...data.projects.map(
       (p) => `- ${p.name} [${p.roleOrTag}]: ${p.summary}${p.url ? ` (${p.url})` : ''}`
     ),
+    '',
+    '## 教育背景',
+    ...data.educations.map((ed) => `- ${ed.school} · ${ed.degree} (${ed.period})`),
   ];
   return lines.join('\n');
 }

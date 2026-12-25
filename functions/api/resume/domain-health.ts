@@ -2,14 +2,8 @@
 import {
   CloudflareApiError,
   diagnoseResumeDomainHealth,
+  jsonApiResponse,
 } from '../../../src/server/cfResumeApi';
-
-function jsonRes(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
-  });
-}
 
 export const onRequestPost: PagesFunction = async ({ request }) => {
   try {
@@ -22,7 +16,7 @@ export const onRequestPost: PagesFunction = async ({ request }) => {
     };
 
     if (!body.host?.trim()) {
-      return jsonRes({ ok: false, error: '缺少待检测域名 host' }, 400);
+      return jsonApiResponse({ ok: false, error: '缺少待检测域名 host' }, 400);
     }
 
     const report = await diagnoseResumeDomainHealth({
@@ -33,12 +27,12 @@ export const onRequestPost: PagesFunction = async ({ request }) => {
       retryValidation: Boolean(body.retryValidation),
     });
 
-    return jsonRes({ ok: true, data: report });
+    return jsonApiResponse({ ok: true, data: report });
   } catch (err) {
     if (err instanceof CloudflareApiError) {
-      return jsonRes({ ok: false, error: err.message }, err.status);
+      return jsonApiResponse({ ok: false, error: err.message }, err.status);
     }
-    return jsonRes(
+    return jsonApiResponse(
       { ok: false, error: err instanceof Error ? err.message : '检测域名状态失败' },
       500
     );

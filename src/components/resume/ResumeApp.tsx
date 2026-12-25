@@ -1,4 +1,4 @@
-// 极光简历主工作台外壳：完全复刻 Aurora Harbor 的极简顶栏、三步导航条与本地状态持久化
+// 极光简历主工作台外壳：极简顶栏 + 三步进度条 + 支持第 3 步返回第 2 步微调重发
 import React, { useCallback, useEffect, useState } from 'react';
 import { Check, FileText, Home, Languages, RotateCcw } from 'lucide-react';
 import { StepTokenGuide } from './StepTokenGuide';
@@ -19,7 +19,7 @@ function loadSavedResult(): ResumeDeployResultData | null {
       return parsed;
     }
   } catch {
-    // 忽略本地存储读取失败
+    // 忽略本地存储读取异常
   }
   return null;
 }
@@ -32,10 +32,7 @@ export const ResumeApp: React.FC = () => {
   const [verifyData, setVerifyData] = useState<VerifyResumeTokenData | null>(null);
   const [deployResult, setDeployResult] = useState<ResumeDeployResultData | null>(savedResult);
 
-  const t = useCallback(
-    (zh: string, en: string) => (lang === 'zh' ? zh : en),
-    [lang]
-  );
+  const t = useCallback((zh: string, en: string) => (lang === 'zh' ? zh : en), [lang]);
 
   useEffect(() => {
     if (deployResult) {
@@ -59,26 +56,34 @@ export const ResumeApp: React.FC = () => {
     setDeployResult(null);
   }
 
+  function handleEditAgain() {
+    // 若内存保留了当前 Token 与校验信息，直接回第 2 步微调；若已刷新页面丢失 Token 则回第 1 步校验后直接带着旧草稿编辑
+    if (token && verifyData) {
+      setStep(2);
+    } else {
+      setStep(1);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#07090f] text-slate-100">
       <div className="pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_70%_50%_at_50%_-20%,rgba(249,115,22,0.14),transparent)]" />
 
-      {/* 极简顶栏 */}
       <header className="border-b border-white/[0.06] bg-[#07090f]/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-500 text-white">
               <FileText className="h-4 w-4" />
             </div>
             <span className="text-sm font-bold text-white sm:text-base">
-              {t('极光简历 · 一键上线', 'Resume Harbor')}
+              {t('极光简历', 'Resume Harbor')}
             </span>
           </div>
 
           <div className="flex items-center gap-2">
             <a
               href="/"
-              className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/[0.08] hover:text-white"
+              className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-slate-300 hover:bg-white/[0.08] hover:text-white"
             >
               <Home className="h-3.5 w-3.5" />
               <span>{t('主站', 'Home')}</span>
@@ -87,7 +92,7 @@ export const ResumeApp: React.FC = () => {
             <button
               type="button"
               onClick={() => setLang((prev) => (prev === 'zh' ? 'en' : 'zh'))}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/[0.08] hover:text-white"
+              className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-slate-300 hover:bg-white/[0.08] hover:text-white"
             >
               <Languages className="h-3.5 w-3.5 text-orange-400" />
               <span>{lang === 'zh' ? 'EN' : '中文'}</span>
@@ -97,23 +102,22 @@ export const ResumeApp: React.FC = () => {
               <button
                 type="button"
                 onClick={handleResetAll}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 transition hover:bg-white/[0.08] hover:text-white"
+                className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-slate-300 hover:bg-white/[0.08] hover:text-white"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                {t('重新制作', 'Start Over')}
+                {t('重置', 'Reset')}
               </button>
             )}
           </div>
         </div>
       </header>
 
-      <div className="relative mx-auto max-w-3xl px-4 py-7 sm:px-6 sm:py-10">
-        {/* 极简 3 步导航 */}
-        <nav className="mb-7 grid grid-cols-3 gap-2 rounded-xl border border-white/[0.07] bg-[#0d121d] p-1.5">
+      <div className="relative mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
+        <nav className="mb-6 grid grid-cols-3 gap-2 rounded-xl border border-white/[0.07] bg-[#0d121d] p-1.5">
           {[
-            { num: 1, title: t('获取授权码', 'Get Token') },
-            { num: 2, title: t('填写并部署', 'Build & Deploy') },
-            { num: 3, title: t('扫码分享', 'Share & PDF') },
+            { num: 1, title: t('授权码', 'Token') },
+            { num: 2, title: t('编辑与部署', 'Deploy') },
+            { num: 3, title: t('完成', 'Done') },
           ].map((item) => {
             const active = step === item.num;
             const passed = step > item.num;
@@ -162,6 +166,8 @@ export const ResumeApp: React.FC = () => {
             <StepResumeDeploy
               token={token}
               verifyData={verifyData}
+              initialProjectName={deployResult?.projectName || ''}
+              initialDomain={deployResult?.domainBinding?.hostname || ''}
               onBack={() => setStep(1)}
               onDeployed={(res) => {
                 setDeployResult(res);
@@ -176,6 +182,7 @@ export const ResumeApp: React.FC = () => {
               token={token}
               initialResult={deployResult}
               onResultChange={setDeployResult}
+              onEditAgain={handleEditAgain}
               onResetAll={handleResetAll}
               t={t}
             />

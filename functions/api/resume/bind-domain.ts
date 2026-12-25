@@ -2,14 +2,8 @@
 import {
   bindCustomDomainToResumePages,
   CloudflareApiError,
+  jsonApiResponse,
 } from '../../../src/server/cfResumeApi';
-
-function jsonRes(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
-  });
-}
 
 export const onRequestPost: PagesFunction = async ({ request }) => {
   try {
@@ -23,7 +17,7 @@ export const onRequestPost: PagesFunction = async ({ request }) => {
     };
 
     if (!body.token || !body.accountId || !body.projectName || !body.customDomain) {
-      return jsonRes({ ok: false, error: '缺少绑定域名所需参数' }, 400);
+      return jsonApiResponse({ ok: false, error: '缺少绑定域名所需参数' }, 400);
     }
 
     const pagesDevDomain = body.pagesDevDomain || `${body.projectName}.pages.dev`;
@@ -36,12 +30,12 @@ export const onRequestPost: PagesFunction = async ({ request }) => {
       body.zoneRoot
     );
 
-    return jsonRes({ ok: true, data: { domainBinding: result } });
+    return jsonApiResponse({ ok: true, data: { domainBinding: result } });
   } catch (err) {
     if (err instanceof CloudflareApiError) {
-      return jsonRes({ ok: false, error: err.message }, err.status);
+      return jsonApiResponse({ ok: false, error: err.message }, err.status);
     }
-    return jsonRes(
+    return jsonApiResponse(
       { ok: false, error: err instanceof Error ? err.message : '绑定域名失败' },
       500
     );
