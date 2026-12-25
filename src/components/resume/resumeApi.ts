@@ -72,6 +72,7 @@ export interface ImportedSocialData {
   github: string;
   projects: ResumeProject[];
   skills: string[];
+  notice?: string;
 }
 
 // 构造 Cloudflare 官方预填权限 API Token 跳转链接（自动勾选 Pages + Account + Zone + DNS 权限）
@@ -165,11 +166,153 @@ export function verifyResumeTokenApi(token: string): Promise<VerifyResumeTokenDa
   return postJson<VerifyResumeTokenData>('/api/resume/verify-token', { token });
 }
 
-export function importSocialProfileApi(payload: {
+function cleanSocialInput(raw: string | undefined, platform: 'x' | 'github'): string {
+  if (!raw) return '';
+  let s = raw.trim();
+  if (platform === 'x') {
+    s = s.replace(/^https?:\/\/(www\.)?(x\.com|twitter\.com)\//i, '');
+  } else {
+    s = s.replace(/^https?:\/\/(www\.)?github\.com\//i, '');
+  }
+  s = (s.split(/[/?#]/)[0] ?? '').replace(/^@+/, '');
+  return /^[a-zA-Z0-9_-]{1,39}$/.test(s) ? s : '';
+}
+
+export async function importSocialProfileApi(payload: {
   xHandle?: string;
   githubHandle?: string;
 }): Promise<ImportedSocialData> {
-  return postJson<ImportedSocialData>('/api/resume/import-social', payload);
+  const xUser = cleanSocialInput(payload.xHandle, 'x');
+  const ghUser = cleanSocialInput(payload.githubHandle, 'github');
+  if (!xUser && !ghUser) {
+    throw new Error('请至少填写一个有效的 X 或 GitHub 用户名');
+  }
+
+  let name = '';
+  let location = '';
+  let summary = '';
+  let avatarUrl = '';
+  let website = '';
+  let email = '';
+  let xHandle = xUser;
+  let github = ghUser ? `https://github.com/${ghUser}` : '';
+  const projects: ResumeProject[] = [];
+  const skillsSet = new Set<string>();
+  let xFailedNotice = '';
+
+  // 1. 优先由浏览器直接调用 GitHub 公开 API（支持 CORS，避免 Cloudflare 边缘共享 IP 触发限流）
+  const ghBrowserPromise = ghUser
+    ? Promise.all([
+        fetch(`https://api.github.com/users/${encodeURIComponent(ghUser)}`, {
+          headers: { Accept: 'application/vnd.github+json' },
+        }).then((r) => (r.ok ? r.json() : null)),
+        fetch(
+          `https://api.github.com/users/${encodeURIComponent(ghUser)}/repos?sort=stars&per_page=4&type=owner`,
+          { headers: { Accept: 'application/vnd.github+json' } }
+        ).then((r) => (r.ok ? r.json() : null)),
+      ]).catch(() => [null, null])
+    : Promise.resolve([null, null]);
+
+  // 2. X 资料走边缘接口拉取（避免浏览器 CORS 限制）
+  const xServerPromise = xUser
+    ? fetch('/api/resume/import-social', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ xHandle: xUser, githubHandle: ghUser }),
+      })
+        .then(async (r) => {
+          if (!r.ok) return null;
+          const j = (await r.json().catch(() => null)) as { ok?: boolean; data?: ImportedSocialData } | null;
+          return j?.ok ? j.data : null;
+        })
+        .catch(() => null)
+    : Promise.resolve(null);
+
+  const [[ghUserJson, ghReposJson], xData] = await Promise.all([ghBrowserPromise, xServerPromise]);
+
+  if (xData) {
+    name = xData.name || name;
+    location = xData.location || location;
+    summary = xData.summary || summary;
+    avatarUrl = xData.avatarUrl || avatarUrl;
+    website = xData.website || website;
+    email = xData.email || email;
+    xHandle = xData.xHandle || xHandle;
+  } else if (xUser) {
+    xFailedNotice = `X (@${xUser}) 公开接口暂忙，`;
+  }
+
+  const gh = ghUserJson as {
+    login?: string;
+    name?: string;
+    bio?: string;
+    location?: string;
+    avatar_url?: string;
+    blog?: string;
+    email?: string;
+    twitter_username?: string;
+    html_url?: string;
+  } | null;
+
+  if (gh?.login) {
+    if (!name) name = gh.name || gh.login;
+    if (!location && gh.location) location = gh.location;
+    if (!summary && gh.bio) summary = gh.bio;
+    if (!avatarUrl && gh.avatar_url) avatarUrl = gh.avatar_url;
+    if (!website && gh.blog) website = gh.blog;
+    if (!email && gh.email) email = gh.email;
+    if (!xHandle && gh.twitter_username) xHandle = gh.twitter_username;
+    github = gh.html_url || github;
+  }
+
+  if (Array.isArray(ghReposJson)) {
+    for (const repo of ghReposJson as Array<{
+      name?: string;
+      description?: string;
+      language?: string;
+      stargazers_count?: number;
+      html_url?: string;
+      fork?: boolean;
+    }>) {
+      if (!repo?.name || repo.fork) continue;
+      if (repo.language) skillsSet.add(repo.language);
+      projects.push({
+        name: repo.name,
+        roleOrTag: [repo.language, repo.stargazers_count ? `★ ${repo.stargazers_count}` : '']
+          .filter(Boolean)
+          .join(' · '),
+        summary: repo.description || 'GitHub 开源项目',
+        url: repo.html_url,
+      });
+    }
+  }
+
+  // 若浏览器端 GitHub API 也被限流，退回由服务端 HTML 兜底解析
+  if (!name && ghUser) {
+    const serverFallback = await postJson<ImportedSocialData>('/api/resume/import-social', {
+      xHandle: xUser,
+      githubHandle: ghUser,
+    });
+    return serverFallback;
+  }
+
+  if (!name) {
+    throw new Error(`${xFailedNotice}未能拉取到公开个人资料，请确认用户名拼写或直接手动填写`);
+  }
+
+  return {
+    name,
+    location,
+    summary,
+    avatarUrl,
+    website,
+    email,
+    xHandle,
+    github,
+    projects,
+    skills: Array.from(skillsSet),
+    notice: xFailedNotice ? `${xFailedNotice}已自动优先导入 GitHub 资料` : undefined,
+  };
 }
 
 export function deployResumePagesApi(payload: {

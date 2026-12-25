@@ -145,6 +145,26 @@ export const onRequestPost: PagesFunction = async ({ request }) => {
     }
   }
 
+  if (!name && ghUser) {
+    // 若 GitHub API 遇匿名限流，自动用 github.com 公开页面 Meta 兜底解析名字、简介与头像
+    try {
+      const htmlResp = await fetch(`https://github.com/${encodeURIComponent(ghUser)}`, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ResumeHarbor/1.0)' },
+      });
+      if (htmlResp.ok) {
+        const html = await htmlResp.text();
+        const ogTitle = html.match(/<meta property="og:title" content="([^"]+)"/i)?.[1] || '';
+        const ogDesc = html.match(/<meta property="og:description" content="([^"]+)"/i)?.[1] || '';
+        const ogImg = html.match(/<meta property="og:image" content="([^"]+)"/i)?.[1] || '';
+        if (ogTitle) name = ogTitle.replace(/\s*\([^)]+\).*$/, '').trim() || ghUser;
+        if (ogDesc && !summary) summary = ogDesc.trim();
+        if (ogImg && !avatarUrl) avatarUrl = ogImg.trim();
+      }
+    } catch {
+      // 忽略兜底解析异常
+    }
+  }
+
   if (!name) {
     return jsonRes(
       { ok: false, error: '未能从 X 或 GitHub 读取到公开信息，请检查用户名是否正确' },

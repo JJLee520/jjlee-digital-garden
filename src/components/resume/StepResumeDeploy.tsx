@@ -176,10 +176,12 @@ export const StepResumeDeploy: React.FC<StepResumeDeployProps> = ({
         });
       }
       setImportFeedback(
-        t(
-          `已自动填入 ${data.name} 的资料与 ${data.projects.length} 个项目，可在下方继续修改！`,
-          `Imported profile for ${data.name} and ${data.projects.length} projects!`
-        )
+        data.notice
+          ? `${data.notice}（${data.name}，${data.projects.length} 个项目）`
+          : t(
+              `已自动填入 ${data.name} 的资料与 ${data.projects.length} 个项目，可在下方继续修改！`,
+              `Imported profile for ${data.name} and ${data.projects.length} projects!`
+            )
       );
     } catch (err) {
       setImportFeedback(err instanceof Error ? err.message : t('导入失败', 'Import failed'));
