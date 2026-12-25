@@ -1,6 +1,8 @@
 // 全站核心配置文件：所有个人信息、项目、工具栈与导航均集中在此管理
 // 只需要修改此文件，即可将整站切换为你自己的个人品牌信息
 
+import type { AccentThemeId } from './themes';
+
 export interface NavItem {
   label: string;
   href: string;
@@ -52,6 +54,12 @@ export const siteConfig = {
     x: 'https://x.com',
     email: 'hi@example.com',
   },
+  // 视觉主题与交互偏好（支持通过 /builder 在线可视化生成替换）
+  theme: {
+    accent: 'cyan' as AccentThemeId,
+    defaultMode: 'dark' as 'dark' | 'light',
+    enableCursor: true,
+  },
   // 顶部导航项
   nav: [
     { label: '首页', href: '/' },
@@ -59,6 +67,7 @@ export const siteConfig = {
     { label: '项目', href: '/projects' },
     { label: '关于', href: '/about' },
     { label: 'Now', href: '/now' },
+    { label: '建站器', href: '/builder' },
     { label: '联系', href: '/contact' },
   ] satisfies NavItem[],
 

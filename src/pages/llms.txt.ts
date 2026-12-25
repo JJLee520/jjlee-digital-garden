@@ -20,6 +20,7 @@ export const GET: APIRoute = async ({ site }) => {
     `- [项目作品集](${baseUrl}/projects): 开源项目与实验作品`,
     `- [Now 近况](${baseUrl}/now): 当前正在专注的方向`,
     `- [Uses 工具清单](${baseUrl}/uses): 常用云基建与开发工具`,
+    `- [在线建站器](${baseUrl}/builder): 可视化定制同款个人网站并导出配置包与 AI Prompt`,
     `- [联系我](${baseUrl}/contact): 边缘安全联系表单`,
     `- [RSS 订阅](${baseUrl}/rss.xml): 全部文章更新流`,
     '',

@@ -85,21 +85,20 @@ const structuredData =
     <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
 
     <!-- 内联防闪屏脚本：在页面绘制前读取本地偏好并设定主题类 -->
-    <script is:inline>
+    <script is:inline define:vars={{ defaultMode: siteConfig.theme.defaultMode }}>
       (() => {
         try {
           const saved = localStorage.getItem('theme');
-          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          const useDark = saved ? saved === 'dark' : prefersDark || true;
+          const useDark = saved ? saved === 'dark' : defaultMode === 'dark';
           document.documentElement.classList.toggle('dark', useDark);
         } catch {
-          document.documentElement.classList.add('dark');
+          document.documentElement.classList.toggle('dark', defaultMode === 'dark');
         }
       })();
     </script>
   </head>
   <body class="flex min-h-screen flex-col">
-    <AuroraBg />
+    <AuroraBg accent={siteConfig.theme.accent} />
 
     <Navbar
       brandName={siteConfig.name}
@@ -132,7 +131,7 @@ const structuredData =
       </div>
     </footer>
 
-    <!-- 桌面端轻量级准星跟随光标（仅在精细指针设备启用，零 React 开销） -->
+    <!-- 桌面端轻量级准星跟随光标（仅在精细指针设备且配置开启时启用，零 React 开销） -->
     <div
       id="target-cursor"
       aria-hidden="true"
@@ -140,13 +139,13 @@ const structuredData =
     ></div>
 
     <!-- 全局轻量事件委托：为所有 SpotlightCard 更新鼠标光晕坐标，并驱动准星光标 -->
-    <script is:inline>
+    <script is:inline define:vars={{ enableCursor: siteConfig.theme.enableCursor }}>
       (() => {
         const finePointer = window.matchMedia('(pointer: fine)').matches;
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (!finePointer) return;
 
-        const cursor = !reducedMotion ? document.getElementById('target-cursor') : null;
+        const cursor = enableCursor && !reducedMotion ? document.getElementById('target-cursor') : null;
         if (cursor) {
           cursor.classList.remove('hidden');
         }
