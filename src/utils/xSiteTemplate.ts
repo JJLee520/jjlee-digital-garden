@@ -113,6 +113,11 @@ export function renderStandaloneXSiteHtml(config: XSiteConfig, siteUrl: string):
     ? '<span class="verified" title="Verified on X">✓</span>'
     : '';
 
+  const initials = escapeHtml((profile.name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2) || 'X').toUpperCase());
+  const avatarHtml = profile.avatarUrl
+    ? `<img class="avatar" src="${escapeHtml(profile.avatarUrl)}" alt="${escapeHtml(profile.name)}" />`
+    : `<div class="avatar avatar-fallback">${initials}</div>`;
+
   return `<!doctype html>
 <html lang="zh-CN" class="${defaultMode === 'dark' ? 'dark' : ''}">
 <head>
@@ -188,6 +193,11 @@ export function renderStandaloneXSiteHtml(config: XSiteConfig, siteUrl: string):
       width: 96px; height: 96px; border-radius: 24px; object-fit: cover;
       border: 4px solid var(--surface-solid); background: var(--surface-solid);
     }
+    .avatar-fallback {
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, ${palette.primaryHex}, ${palette.secondaryHex});
+      color: #060913; font-size: 28px; font-weight: 800;
+    }
     .stats { display: flex; gap: 14px; font-size: 13px; color: var(--text-muted); flex-wrap: wrap; }
     .stats strong { color: var(--text); font-weight: 700; }
     .name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -240,7 +250,7 @@ export function renderStandaloneXSiteHtml(config: XSiteConfig, siteUrl: string):
       ${profile.bannerUrl ? `<img class="banner" src="${escapeHtml(profile.bannerUrl)}" alt="Banner" />` : '<div class="banner"></div>'}
       <div class="hero-body">
         <div class="avatar-row">
-          <img class="avatar" src="${escapeHtml(profile.avatarUrl)}" alt="${escapeHtml(profile.name)}" />
+          ${avatarHtml}
           <div class="stats">
             <span><strong>${formatMetric(profile.followers)}</strong> 关注者</span>
             <span><strong>${formatMetric(profile.following)}</strong> 正在关注</span>
