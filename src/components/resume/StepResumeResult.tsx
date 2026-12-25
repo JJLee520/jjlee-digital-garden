@@ -22,6 +22,7 @@ import { QrCodeModal } from './QrCodeModal';
 
 interface StepResumeResultProps {
   token: string;
+  zones?: Array<{ id: string; name: string; status: string }>;
   initialResult: ResumeDeployResultData;
   onResultChange: (next: ResumeDeployResultData) => void;
   onEditAgain: () => void;
@@ -31,6 +32,7 @@ interface StepResumeResultProps {
 
 export const StepResumeResult: React.FC<StepResumeResultProps> = ({
   token,
+  zones = [],
   initialResult,
   onResultChange,
   onEditAgain,
@@ -72,7 +74,7 @@ export const StepResumeResult: React.FC<StepResumeResultProps> = ({
       return;
     }
 
-    const { cleanZone, hostname } = resolveResumeDomainTarget(domainInput);
+    const { cleanZone, hostname } = resolveResumeDomainTarget(domainInput, zones);
     if (!hostname) {
       setBindErr(t('请输入有效域名', 'Invalid domain'));
       return;
@@ -181,6 +183,15 @@ export const StepResumeResult: React.FC<StepResumeResultProps> = ({
               {t('修改重发', 'Edit')}
             </button>
           </div>
+
+          {result.activeHost.endsWith('.pages.dev') && (
+            <p className="mt-3 text-[11px] leading-relaxed text-slate-400">
+              {t(
+                '提示：新项目首次激活约需 10–30 秒；若浏览器打开报 ERR_CONNECTION_CLOSED，多因当地网络直连屏蔽 .pages.dev，可开启代理或直接在下方绑定自己的域名。',
+                'Tip: First activation takes ~10-30s. If .pages.dev is blocked locally, enable a proxy or bind a custom domain below.'
+              )}
+            </p>
+          )}
         </div>
 
         {result.domainBinding?.bound && (
@@ -205,6 +216,21 @@ export const StepResumeResult: React.FC<StepResumeResultProps> = ({
           <Globe className="h-3.5 w-3.5 text-sky-400" />
           <span>{t('绑定自定义域名（选填）', 'Custom Domain')}</span>
         </div>
+
+        {zones.length > 0 && (
+          <div className="mb-2.5 flex flex-wrap gap-1.5 text-[11px]">
+            {zones.slice(0, 4).map((z) => (
+              <button
+                key={z.id}
+                type="button"
+                onClick={() => setDomainInput(`cv.${z.name}`)}
+                className="rounded-md border border-white/10 bg-[#07090f] px-2 py-0.5 font-mono text-sky-400 hover:border-sky-400/40"
+              >
+                cv.{z.name}
+              </button>
+            ))}
+          </div>
+        )}
 
         <form onSubmit={handleBindDomain} className="grid gap-2 sm:grid-cols-3">
           <input

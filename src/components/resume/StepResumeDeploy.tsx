@@ -145,6 +145,7 @@ export const StepResumeDeploy: React.FC<StepResumeDeployProps> = ({
         });
         const updated: ResumeDeployResultData = {
           ...targetResult,
+          edgeReady: health.readyState === 'ready' ? true : targetResult.edgeReady,
           domainBinding: targetResult.domainBinding
             ? { ...targetResult.domainBinding, sslStatus: health.cfStatus, domainHealth: health }
             : null,
@@ -298,7 +299,12 @@ export const StepResumeDeploy: React.FC<StepResumeDeployProps> = ({
       });
 
       const sslState = result.domainBinding?.domainHealth?.readyState;
-      if (result.domainBinding?.bound && (sslState === 'ssl_pending' || sslState === 'checking')) {
+      const needsDomainWait =
+        Boolean(result.domainBinding?.bound) &&
+        (sslState === 'ssl_pending' || sslState === 'checking');
+      const needsPagesWarmup = !result.domainBinding?.bound && result.edgeReady === false;
+
+      if (needsDomainWait || needsPagesWarmup) {
         setPendingSslResult(result);
         setWaitSeconds(0);
         return;
@@ -313,16 +319,27 @@ export const StepResumeDeploy: React.FC<StepResumeDeployProps> = ({
   }
 
   if (pendingSslResult) {
+    const isCustomPending = Boolean(pendingSslResult.domainBinding?.bound);
     const targetHost = pendingSslResult.domainBinding?.hostname || pendingSslResult.activeHost;
-    const cfStatus = pendingSslResult.domainBinding?.domainHealth?.cfStatus || 'initializing';
+    const cfStatus = isCustomPending
+      ? pendingSslResult.domainBinding?.domainHealth?.cfStatus || 'initializing'
+      : 'activating_edge';
     return (
       <div className="rounded-2xl border border-orange-500/30 bg-[#0d121d] p-7 text-center shadow-xl">
         <Loader2 className="mx-auto h-8 w-8 animate-spin text-orange-400" />
         <h2 className="mt-4 text-lg font-bold text-white">
-          {t('等待域名 SSL 证书生效...', 'Waiting for Domain SSL...')}
+          {isCustomPending
+            ? t('等待域名 SSL 证书生效...', 'Waiting for Domain SSL...')
+            : t('等待 Cloudflare 边缘节点生效...', 'Activating Cloudflare Edge...')}
         </h2>
         <p className="mt-2 font-mono text-xs text-slate-300">
           {targetHost} · {cfStatus} · {waitSeconds}s
+        </p>
+        <p className="mt-1 text-[11px] text-slate-400">
+          {t(
+            '新项目首次创建通常需要 10～30 秒完成边缘路由与证书分发，就绪后会自动跳转',
+            'First deployment takes ~10-30s for edge routing & SSL activation'
+          )}
         </p>
         <div className="mt-5 flex justify-center gap-3">
           <button
@@ -339,7 +356,7 @@ export const StepResumeDeploy: React.FC<StepResumeDeployProps> = ({
             onClick={() => onDeployed(pendingSslResult)}
             className="rounded-xl border border-white/10 px-4 py-2 text-xs text-slate-300 hover:bg-white/[0.06]"
           >
-            {t('先用 .pages.dev →', 'Skip →')}
+            {isCustomPending ? t('先用 .pages.dev →', 'Skip →') : t('仍然继续 →', 'Continue →')}
           </button>
         </div>
       </div>

@@ -180,6 +180,7 @@ export const ResumeApp: React.FC = () => {
           {step === 3 && deployResult && (
             <StepResumeResult
               token={token}
+              zones={verifyData?.zones || []}
               initialResult={deployResult}
               onResultChange={setDeployResult}
               onEditAgain={handleEditAgain}

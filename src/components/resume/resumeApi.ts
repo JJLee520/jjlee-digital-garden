@@ -51,6 +51,7 @@ export interface ResumeDeployResultData {
   projectName: string;
   pagesDevDomain: string;
   deploymentId?: string;
+  edgeReady?: boolean;
   createdOn?: string;
   activeHost: string;
   siteUrl: string;

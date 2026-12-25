@@ -273,6 +273,7 @@ export async function deployResumePagesProject(params: {
   pagesDevDomain: string;
   deploymentId: string;
   deploymentUrl: string;
+  edgeReady: boolean;
   createdOn?: string;
 }> {
   const token = assertValidApiTokenFormat(params.token);
@@ -382,22 +383,64 @@ export async function deployResumePagesProject(params: {
   const formData = new FormData();
   formData.append('manifest', JSON.stringify(manifest));
 
-  const deployment = await cfRequest<{ id: string; url: string; created_on?: string }>(
-    token,
-    `${projectPath}/deployments`,
-    {
-      method: 'POST',
-      body: formData,
+  const deployment = await cfRequest<{
+    id: string;
+    url: string;
+    created_on?: string;
+    latest_stage?: { name?: string; status?: string };
+  }>(token, `${projectPath}/deployments`, {
+    method: 'POST',
+    body: formData,
+  });
+
+  // 新建项目的 *.pages.dev 边缘路由与通用证书首次激活通常需要数秒，部署提交后做短暂就绪探测避免用户首击报错
+  let edgeReady = false;
+  let stageStatus = deployment.latest_stage?.status || '';
+  for (let attempt = 0; attempt < 5; attempt++) {
+    if (stageStatus === 'failure') {
+      throw new CloudflareApiError('Cloudflare Pages 部署阶段失败，请稍后重试', 502);
     }
-  );
+    if (stageStatus === 'success') {
+      edgeReady = await probeHttpsReachable(subdomain);
+      if (edgeReady) break;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    try {
+      const detail = await cfRequest<{
+        latest_stage?: { name?: string; status?: string };
+      }>(token, `${projectPath}/deployments/${encodeURIComponent(deployment.id)}`);
+      stageStatus = detail.latest_stage?.status || stageStatus;
+    } catch {
+      // 忽略单次查询波动，继续尝试 HTTP 探测
+    }
+    if (stageStatus === 'success' || attempt >= 1) {
+      edgeReady = await probeHttpsReachable(subdomain);
+      if (edgeReady) break;
+    }
+  }
 
   return {
     projectName: params.projectName,
     pagesDevDomain: subdomain,
     deploymentId: deployment.id,
     deploymentUrl: deployment.url || `https://${subdomain}`,
+    edgeReady,
     createdOn: deployment.created_on,
   };
+}
+
+async function probeHttpsReachable(host: string): Promise<boolean> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const resp = await fetch(`https://${host}/?probe=${Date.now()}`, {
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    return resp.ok;
+  } catch {
+    return false;
+  }
 }
 
 // 推导常见根域（支持传统双后缀与免费二级域后缀）
@@ -594,7 +637,7 @@ export async function bindCustomDomainToResumePages(
   };
 }
 
-// 精准检测自定义域名 SSL 签发状态与 HTTPS 可达性
+// 精准检测自定义域名 SSL 签发状态与 .pages.dev 边缘路由 HTTPS 可达性
 export async function diagnoseResumeDomainHealth(params: {
   host: string;
   rawToken?: string;
@@ -604,6 +647,30 @@ export async function diagnoseResumeDomainHealth(params: {
   retryValidation?: boolean;
 }): Promise<DomainHealthReport> {
   const cleanHost = params.host.trim().toLowerCase();
+  const isPagesDev = cleanHost.endsWith('.pages.dev');
+
+  if (isPagesDev) {
+    const httpsOk = await probeHttpsReachable(cleanHost);
+    if (httpsOk) {
+      return {
+        host: cleanHost,
+        cfStatus: 'active',
+        tlsReachable: true,
+        readyState: 'ready',
+        headline: 'Cloudflare 边缘节点已就绪',
+        detail: '页面已通过 HTTPS 连通性检测，可以直接打开或扫码查看。',
+      };
+    }
+    return {
+      host: cleanHost,
+      cfStatus: 'propagating',
+      tlsReachable: false,
+      readyState: 'ssl_pending',
+      headline: '新站路由与边缘证书正在生效中（约 10～30 秒）',
+      detail: 'Cloudflare 首次创建 .pages.dev 项目时需同步边缘节点，若稍后仍打不开可检查代理或绑定自定义域名。',
+    };
+  }
+
   let cfStatus = params.knownCfStatus || 'unknown';
 
   if (params.rawToken?.trim() && params.accountId && params.projectName) {

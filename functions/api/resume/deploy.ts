@@ -117,6 +117,7 @@ export const onRequestPost: PagesFunction = async ({ request }) => {
         projectName: deployed.projectName,
         pagesDevDomain: deployed.pagesDevDomain,
         deploymentId: deployed.deploymentId,
+        edgeReady: deployed.edgeReady,
         createdOn: deployed.createdOn,
         activeHost,
         siteUrl: `https://${activeHost}`,
